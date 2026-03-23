@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ file_name }} | Preview{% endblock %}
+{% block content %}
+<main class="page explorer-page" style="padding: 18px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap: 12px; margin-bottom: 12px;">
+        <div style="min-width: 0;">
+            <h2 style="margin:0; font-size: 16px; font-weight: 700; overflow:hidden; text-overflow: ellipsis; white-space: nowrap;">
+                {{ file_name }}
+            </h2>
+            <p class="muted" style="margin: 4px 0 0 0;">Pages render on-demand for faster loading.</p>
+        </div>
+        <div style="display:flex; gap:10px; flex-shrink:0;">
+            <a class="primary-button" href="{{ url_for('uploaded_file', relative_path=relative_path) }}" target="_blank">Open original</a>
+        </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap: 14px;">
+        {% for n in range(1, page_count + 1) %}
+            <img
+                {% if n <= 2 %}
+                    src="{{ url_for('pdf_preview_page', relative_path=relative_path, page=n, dpi=120) }}"
+                {% else %}
+                    data-src="{{ url_for('pdf_preview_page', relative_path=relative_path, page=n, dpi=120) }}"
+                {% endif %}
+                alt="Page {{ n }}"
+                style="width: 100%; height: auto; border-radius: 14px; background: #fff;"
+                loading="lazy"
+            >
+        {% endfor %}
+    </div>
+</main>
+<script>
+  (function() {
+    const images = Array.from(document.querySelectorAll("img[data-src]"));
+    if (!images.length) return;
+    const load = (img) => {
+      const src = img.getAttribute("data-src");
+      if (!src) return;
+      img.setAttribute("src", src);
+      img.removeAttribute("data-src");
+    };
+    if (!("IntersectionObserver" in window)) {
+      images.forEach(load);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const img = entry.target;
+        load(img);
+        observer.unobserve(img);
+      }
+    }, { rootMargin: "400px 0px" });
+    images.forEach((img) => observer.observe(img));
+  })();
+</script>
+{% endblock %}
